@@ -16,5 +16,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ebrudi.beautyfilter
-        DEVELOPMENT_TEAM: SENIN_10_HANELI_TEAM_ID
+        DEVELOPMENT_TEAM: 97P6R4AR8W
         CODE_SIGN_STYLE: Manual
