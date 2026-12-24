@@ -13,6 +13,9 @@ workflows:
     scripts:
       - name: Generate Xcode project
         script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
           xcodegen generate
       - name: Initialize keychain and fetch signing files
         script: |
