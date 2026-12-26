@@ -1,40 +1,14 @@
-workflows:
-  ios-testflight:
-    name: iOS TestFlight Build
-    max_build_duration: 60
-    environment:
-      groups:
-        - app_store_credentials
-      vars:
-        BUNDLE_ID: "com.ebrudi.beautyfilter"
-        XCODE_PROJECT: "BeautyFilter.xcodeproj"
-        XCODE_SCHEME: "BeautyFilter"
-      xcode: latest
-    scripts:
-      - name: Generate Xcode project
-        script: |
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
-          fi
-          xcodegen generate
-      - name: Initialize keychain and fetch signing files
+- name: Initialize keychain and fetch signing files
         script: |
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create
           keychain add-certificates
+          ls -la ~/Library/MobileDevice/Provisioning\ Profiles || true
           xcode-project use-profiles --project "$XCODE_PROJECT"
       - name: Build ipa for distribution
         script: |
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
-    artifacts:
-      - build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
-        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
-        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
-        submit_to_testflight: true
