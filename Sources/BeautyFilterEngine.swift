@@ -1,5 +1,6 @@
 import CoreImage
 import UIKit
+import CoreImage.CIFilterBuiltins
 
 final class BeautyFilterEngine {
     private let context = CIContext()
