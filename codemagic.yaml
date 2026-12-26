@@ -36,6 +36,12 @@ workflows:
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
+          - name: Build ipa for distribution
+        script: |
+          set -o pipefail
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" | tee /tmp/build.log
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
