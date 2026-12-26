@@ -17,7 +17,7 @@ workflows:
             brew install xcodegen
           fi
           xcodegen generate
-     - name: Initialize keychain and fetch signing files
+      - name: Initialize keychain and fetch signing files
         script: |
           set -e
           keychain initialize
