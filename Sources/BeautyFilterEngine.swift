@@ -5,7 +5,13 @@ final class BeautyFilterEngine {
     private let context = CIContext(options: [.useSoftwareRenderer: false])
 
     func renderPreview(from uiImage: UIImage, smoothness: Double, brightness: Double) -> UIImage? {
-        guard let ciImage = CIImage(image: uiImage) else { return nil }
+        let baseCIImage: CIImage?
+        if let cgImage = uiImage.cgImage {
+            baseCIImage = CIImage(cgImage: cgImage)
+        } else {
+            baseCIImage = CIImage(image: uiImage)
+        }
+        guard let ciImage = baseCIImage else { return nil }
 
         let clampedSmooth = max(0, min(1, smoothness))
         let clampedBright = max(-0.3, min(0.3, brightness))
@@ -17,12 +23,16 @@ final class BeautyFilterEngine {
 
         let blended = blurred.applyingFilter(
             "CISourceOverCompositing",
-            parameters: [kCIInputBackgroundKey: ciImage]
+            parameters: [
+                kCIInputImageKey: blurred,
+                kCIInputBackgroundKey: ciImage
+            ]
         )
 
         let adjusted = blended.applyingFilter(
             "CIColorControls",
             parameters: [
+                kCIInputImageKey: blended,
                 kCIInputBrightnessKey: clampedBright,
                 kCIInputSaturationKey: 1.05,
                 kCIInputContrastKey: 1.03
