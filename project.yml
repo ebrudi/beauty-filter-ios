@@ -13,6 +13,7 @@ targets:
       properties:
         CFBundleDisplayName: BeautyFilter
         NSPhotoLibraryAddUsageDescription: "Düzenlenen fotoğrafları galeriye kaydetmek için izin gerekir."
+        UILaunchScreen: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ebrudi.beautyfilter
