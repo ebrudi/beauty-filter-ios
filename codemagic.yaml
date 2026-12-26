@@ -43,9 +43,9 @@ workflows:
           set -euo pipefail
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME" 2>&1 | tee /tmp/build.log || {
-            echo "=== SWIFT ERRORS ==="
-            grep -E "error:|fatal error:|Command SwiftCompile failed" /tmp/build.log -C 2 | head -n 60 || true
+            --scheme "$XCODE_SCHEME" 2>&1 | tee /tmp/xcode.log || {
+            echo "=== FIRST ERRORS ==="
+            grep -E "error:|fatal error:" /tmp/xcode.log | head -n 20 || true
             exit 1
           }
     artifacts:
