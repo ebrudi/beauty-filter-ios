@@ -57,13 +57,16 @@ struct ContentView: View {
         }
     }
 
+    @MainActor
     private func loadImage(from item: PhotosPickerItem?) async {
-        guard let item, let data = try? await item.loadTransferable(type: Data.self),
+        guard let item,
+              let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else { return }
         originalImage = image
         updatePreview()
     }
 
+    @MainActor
     private func updatePreview() {
         guard let originalImage else { return }
         filteredImage = engine.renderPreview(
