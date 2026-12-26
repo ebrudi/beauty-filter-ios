@@ -11,6 +11,10 @@ workflows:
         XCODE_SCHEME: "BeautyFilter"
       xcode: latest
     scripts:
+    - name: Install Metal Toolchain
+        script: |
+          set -e
+          xcodebuild -downloadComponent MetalToolchain || true
       - name: Generate Xcode project
         script: |
           set -e
