@@ -11,8 +11,33 @@ workflows:
         XCODE_SCHEME: "BeautyFilter"
       xcode: latest
     scripts:
-      - name: Generate Xcode project
+     - name: Generate Xcode project
         script: |
+          set -e
+          if [ ! -d "Assets.xcassets/AppIcon.appiconset" ]; then
+            mkdir -p Assets.xcassets/AppIcon.appiconset
+            python3 - <<'EOF'
+import struct, zlib
+def make_png(w, h, rgba):
+    def chunk(tag, data):
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+    raw = b"".join(b"\x00" + bytes(rgba) * w for _ in range(h))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9))
+            + chunk(b"IEND", b""))
+open("Assets.xcassets/AppIcon.appiconset/icon-1024.png", "wb").write(make_png(1024, 1024, (235, 110, 155, 255)))
+open("Assets.xcassets/AppIcon.appiconset/icon-152.png", "wb").write(make_png(152, 152, (235, 110, 155, 255)))
+open("Assets.xcassets/AppIcon.appiconset/Contents.json", "w").write("""{
+  "images": [
+    {"idiom": "iphone", "size": "60x60", "scale": "2x"},
+    {"idiom": "iphone", "size": "60x60", "scale": "3x"},
+    {"idiom": "ios-marketing", "size": "1024x1024", "scale": "1x", "filename": "icon-1024.png"}
+  ],
+  "info": {"version": 1, "author": "xcode"}
+}""")
+EOF
+          fi
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
