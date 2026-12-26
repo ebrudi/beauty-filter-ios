@@ -20,17 +20,22 @@ def make_png(w, h, rgba):
 
 def main():
     icon_dir = "Assets.xcassets/AppIcon.appiconset"
-    if os.path.isdir(icon_dir):
-        return
     os.makedirs(icon_dir, exist_ok=True)
-    with open(f"{icon_dir}/icon-1024.png", "wb") as f:
-        f.write(make_png(1024, 1024, (235, 110, 155, 255)))
-    with open(f"{icon_dir}/icon-152.png", "wb") as f:
-        f.write(make_png(152, 152, (235, 110, 155, 255)))
+
+    sizes = {
+        "icon-120.png": 120,
+        "icon-180.png": 180,
+        "icon-152.png": 152,
+        "icon-1024.png": 1024,
+    }
+    for filename, size in sizes.items():
+        with open(f"{icon_dir}/{filename}", "wb") as f:
+            f.write(make_png(size, size, (235, 110, 155, 255)))
+
     contents = """{
   "images": [
-    {"idiom": "iphone", "size": "60x60", "scale": "2x"},
-    {"idiom": "iphone", "size": "60x60", "scale": "3x"},
+    {"idiom": "iphone", "size": "60x60", "scale": "2x", "filename": "icon-120.png"},
+    {"idiom": "iphone", "size": "60x60", "scale": "3x", "filename": "icon-180.png"},
     {"idiom": "ipad", "size": "76x76", "scale": "2x", "filename": "icon-152.png"},
     {"idiom": "ios-marketing", "size": "1024x1024", "scale": "1x", "filename": "icon-1024.png"}
   ],
