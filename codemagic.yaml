@@ -19,9 +19,15 @@ workflows:
           xcodegen generate
       - name: Initialize keychain and fetch signing files
         script: |
+          set -e
           keychain initialize
+          openssl req -newkey rsa:2048 -nodes \
+            -keyout /tmp/cert_key.pem \
+            -subj "/CN=BeautyFilter Distribution" \
+            -out /tmp/cert.csr
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key @file:/tmp/cert_key.pem \
             --create
           keychain add-certificates
           xcode-project use-profiles --project "$XCODE_PROJECT"
