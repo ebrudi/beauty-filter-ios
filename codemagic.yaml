@@ -11,7 +11,7 @@ workflows:
         XCODE_SCHEME: "BeautyFilter"
       xcode: latest
     scripts:
-     - name: Generate Xcode project
+      - name: Generate Xcode project
         script: |
           set -e
           if [ ! -d "Assets.xcassets/AppIcon.appiconset" ]; then
@@ -62,16 +62,6 @@ EOF
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
-          ls -la build/ios/ipa/
-      - name: Build ipa for distribution
-        script: |
-          set -euo pipefail
-          xcode-project build-ipa \
-            --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME" 2>&1 | tee /tmp/build.log || {
-            grep -n "error:" /tmp/build.log | head -n 20 || true
-            exit 1
-          }
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
