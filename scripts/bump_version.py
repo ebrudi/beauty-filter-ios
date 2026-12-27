@@ -3,9 +3,20 @@ import time
 from pathlib import Path
 
 
+def set_yaml_setting(content: str, key: str, value: str) -> str:
+    pattern = rf"^        {re.escape(key)}:.*$"
+    replacement = f'        {key}: "{value}"'
+    if re.search(pattern, content, flags=re.MULTILINE):
+        return re.sub(pattern, replacement, content, flags=re.MULTILINE)
+    anchor = '        SWIFT_VERSION: "5.0"'
+    if anchor not in content:
+        raise RuntimeError("Could not find target base settings in project.yml")
+    return content.replace(anchor, anchor + "\n" + replacement, 1)
+
+
 def main() -> None:
-    # Do not use PROJECT_BUILD_NUMBER: some CodeMagic configurations reset it
-    # to 1 for every workflow run, which App Store Connect rejects.
+    # PROJECT_BUILD_NUMBER may be reset to 1 in CodeMagic. Use a fresh,
+    # monotonically increasing Unix timestamp for App Store CFBundleVersion.
     build_num = str(int(time.time()))
     if not build_num.isdigit() or int(build_num) <= 1:
         raise RuntimeError(f"Invalid App Store build number: {build_num}")
@@ -15,43 +26,17 @@ def main() -> None:
         raise FileNotFoundError("project.yml was not found")
 
     content = project_yml.read_text(encoding="utf-8")
-    settings = (
-        f'        CURRENT_PROJECT_VERSION: "{build_num}"\n'
-        '        VERSIONING_SYSTEM: "apple-generic"'
+    content = set_yaml_setting(content, "CURRENT_PROJECT_VERSION", build_num)
+    content = set_yaml_setting(content, "VERSIONING_SYSTEM", "apple-generic")
+    # Explicitly write CFBundleVersion into the generated Info.plist.
+    content = set_yaml_setting(
+        content, "INFOPLIST_KEY_CFBundleVersion", "$(CURRENT_PROJECT_VERSION)"
     )
-
-    if re.search(r"^\s*CURRENT_PROJECT_VERSION:", content, flags=re.MULTILINE):
-        content = re.sub(
-            r"^\s*CURRENT_PROJECT_VERSION:.*$",
-            f'        CURRENT_PROJECT_VERSION: "{build_num}"',
-            content,
-            flags=re.MULTILINE,
-        )
-        if re.search(r"^\s*VERSIONING_SYSTEM:", content, flags=re.MULTILINE):
-            content = re.sub(
-                r"^\s*VERSIONING_SYSTEM:.*$",
-                '        VERSIONING_SYSTEM: "apple-generic"',
-                content,
-                flags=re.MULTILINE,
-            )
-        else:
-            content = re.sub(
-                r'^(\s*CURRENT_PROJECT_VERSION:.*)$',
-                r'\1\n        VERSIONING_SYSTEM: "apple-generic"',
-                content,
-                count=1,
-                flags=re.MULTILINE,
-            )
-    else:
-        swift_line = '        SWIFT_VERSION: "5.0"'
-        if swift_line not in content:
-            raise RuntimeError("Could not find SWIFT_VERSION in project.yml")
-        content = content.replace(swift_line, swift_line + "\n" + settings, 1)
-
     project_yml.write_text(content, encoding="utf-8")
-    print(f"Using App Store build number (CURRENT_PROJECT_VERSION): {build_num}")
-    print("Build number written to project.yml; XcodeGen will apply it to the target.")
-    print("Config/Info.plist is intentionally left untouched.")
+
+    print(f"Using App Store build number (CFBundleVersion): {build_num}")
+    print("Configured CURRENT_PROJECT_VERSION and INFOPLIST_KEY_CFBundleVersion.")
+    print("XcodeGen will generate the app Info.plist with this build number.")
 
 
 if __name__ == "__main__":
