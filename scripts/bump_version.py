@@ -15,8 +15,7 @@ def set_yaml_setting(content: str, key: str, value: str) -> str:
 
 
 def main() -> None:
-    # PROJECT_BUILD_NUMBER may be reset to 1 in CodeMagic. Use a fresh,
-    # monotonically increasing Unix timestamp for App Store CFBundleVersion.
+    # Ignore PROJECT_BUILD_NUMBER because CodeMagic may reset it to 1.
     build_num = str(int(time.time()))
     if not build_num.isdigit() or int(build_num) <= 1:
         raise RuntimeError(f"Invalid App Store build number: {build_num}")
@@ -28,15 +27,28 @@ def main() -> None:
     content = project_yml.read_text(encoding="utf-8")
     content = set_yaml_setting(content, "CURRENT_PROJECT_VERSION", build_num)
     content = set_yaml_setting(content, "VERSIONING_SYSTEM", "apple-generic")
-    # Explicitly write CFBundleVersion into the generated Info.plist.
     content = set_yaml_setting(
         content, "INFOPLIST_KEY_CFBundleVersion", "$(CURRENT_PROJECT_VERSION)"
     )
-    project_yml.write_text(content, encoding="utf-8")
 
-    print(f"Using App Store build number (CFBundleVersion): {build_num}")
-    print("Configured CURRENT_PROJECT_VERSION and INFOPLIST_KEY_CFBundleVersion.")
-    print("XcodeGen will generate the app Info.plist with this build number.")
+    # XcodeGen's info.properties writes this key into the generated app plist.
+    info_anchor = '        CFBundleDisplayName: BeautyFilter'
+    info_property = '        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"'
+    if info_anchor not in content:
+        raise RuntimeError("Could not find CFBundleDisplayName in project.yml")
+    content = re.sub(
+        r"^\s*CFBundleVersion:.*\n",
+        "",
+        content,
+        flags=re.MULTILINE,
+    )
+    content = content.replace(info_anchor, info_anchor + "\n" + info_property, 1)
+
+    project_yml.write_text(content, encoding="utf-8")
+    Path(".codemagic_build_number").write_text(build_num + "\n", encoding="utf-8")
+
+    print(f"Expected App Store CFBundleVersion: {build_num}")
+    print("Configured Xcode build settings and XcodeGen Info.plist property.")
 
 
 if __name__ == "__main__":
