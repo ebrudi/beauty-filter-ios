@@ -32,7 +32,7 @@ workflows:
           keychain initialize
           openssl req -newkey rsa:2048 -nodes \
             -keyout /tmp/cert_key.pem \
-            -subj "/CN/BeautyFilter Distribution" \
+            -subj "/CN=BeautyFilter Distribution" \
             -out /tmp/cert.csr
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
