@@ -19,26 +19,7 @@ workflows:
         script: |
           set -euo pipefail
           python3 scripts/make_icon.py
-
-          BUILD_NUM="${PROJECT_BUILD_NUMBER:-$(($(date +%s) / 60))}"
-          echo "Using build number: $BUILD_NUM"
-
-          python3 - <<PY
-import re
-from pathlib import Path
-
-p = Path("project.yml")
-text = p.read_text(encoding="utf-8")
-if "CURRENT_PROJECT_VERSION:" in text:
-    text = re.sub(r'CURRENT_PROJECT_VERSION:\s*"?[^"\n]+"?', f'CURRENT_PROJECT_VERSION: "{BUILD_NUM}"', text)
-else:
-    text = text.replace(
-        '        SWIFT_VERSION: "5.0"',
-        f'        SWIFT_VERSION: "5.0"\n        CURRENT_PROJECT_VERSION: "{BUILD_NUM}"'
-    )
-p.write_text(text, encoding="utf-8")
-PY
-
+          python3 scripts/bump_version.py
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
