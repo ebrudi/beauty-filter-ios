@@ -24,13 +24,15 @@ workflows:
             brew install xcodegen
           fi
           xcodegen generate
+          echo "--- Generated target build version settings ---"
+          xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -showBuildSettings | grep -E 'CURRENT_PROJECT_VERSION|INFOPLIST_KEY_CFBundleVersion|VERSIONING_SYSTEM'
       - name: Initialize keychain and fetch signing files
         script: |
           set -e
           keychain initialize
           openssl req -newkey rsa:2048 -nodes \
             -keyout /tmp/cert_key.pem \
-            -subj "/CN=BeautyFilter Distribution" \
+            -subj "/CN/BeautyFilter Distribution" \
             -out /tmp/cert.csr
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
@@ -44,6 +46,36 @@ workflows:
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
+      - name: Verify IPA bundle version before upload
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import plistlib
+          import zipfile
+          from pathlib import Path
+
+          expected = Path(".codemagic_build_number").read_text().strip()
+          ipas = glob.glob("build/ios/ipa/*.ipa")
+          if len(ipas) != 1:
+              raise SystemExit(f"Expected exactly one IPA, found {len(ipas)}: {ipas}")
+
+          with zipfile.ZipFile(ipas[0]) as archive:
+              plist_paths = [
+                  name for name in archive.namelist()
+                  if name.startswith("Payload/") and name.endswith(".app/Info.plist")
+              ]
+              if len(plist_paths) != 1:
+                  raise SystemExit(f"Expected one app Info.plist, found: {plist_paths}")
+              info = plistlib.loads(archive.read(plist_paths[0]))
+
+          actual = str(info.get("CFBundleVersion", ""))
+          print(f"Expected CFBundleVersion: {expected}")
+          print(f"IPA CFBundleVersion: {actual}")
+          if actual != expected:
+              raise SystemExit("IPA CFBundleVersion does not match expected build number; refusing upload.")
+          print("IPA bundle version verified.")
+          PY
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
