@@ -1,37 +1,24 @@
-import os
-import re
-import subprocess
-import time
-from pathlib import Path
-
-
-def main() -> None:
-    build_num = os.environ.get("PROJECT_BUILD_NUMBER") or str(int(time.time()) // 60)
-    print(f"Using build number: {build_num}")
-
-    project_yml = Path("project.yml")
-    if project_yml.exists():
-        text = project_yml.read_text(encoding="utf-8")
-        if "CURRENT_PROJECT_VERSION:" in text:
-            text = re.sub(
-                r'CURRENT_PROJECT_VERSION:\s*"?[^"\n]+"?',
-                f'CURRENT_PROJECT_VERSION: "{build_num}"',
-                text,
-            )
-        else:
-            text = text.replace(
-                '        SWIFT_VERSION: "5.0"',
-                f'        SWIFT_VERSION: "5.0"\n        CURRENT_PROJECT_VERSION: "{build_num}"',
-            )
-        project_yml.write_text(text, encoding="utf-8")
-
-    info_plist = Path("Config/Info.plist")
-    if info_plist.exists():
-        subprocess.run(
-            ["/usr/libexec/PlistBuddy", "-c", f"Set :CFBundleVersion {build_num}", str(info_plist)],
-            check=False,
-        )
-
-
-if __name__ == "__main__":
-    main()
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+</dict>
+</plist>
